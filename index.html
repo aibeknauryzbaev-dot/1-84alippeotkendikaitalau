@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Білім вокзалы — 1-сынып Әліппе интерактивті ойыны</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- ФОН: 3D СИҚЫРЛЫ ВОКЗАЛ -->
+    <div class="scene-bg" aria-hidden="true">
+      <img src="assets/background.png" alt="" class="scene-bg-img" draggable="false">
+      <div class="sun-glow"></div>
+      <div class="ambient-sparkles" id="ambientSparkles"></div>
+    </div>
+
+    <!-- КОНФЕТТИ КЕНЕБІ -->
+    <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- ҰШЫП БАРА ЖАТҚАН ВАГОН ЖӘНЕ ЖҰЛДЫЗДАР ҚАБАТЫ -->
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+
+    <!-- ==================== 1. БАСТАПҚЫ БЕТ ==================== -->
+    <section id="startScreen" class="screen start-screen active" aria-label="Бастапқы бет">
+      <!-- Жоғарғы оң бұрыш батырмалары -->
+      <div class="corner-controls">
+        <button type="button" class="icon-btn" id="startSoundBtn" title="Дыбысты қосу/өшіру" aria-label="Дыбысты қосу немесе өшіру">
+          <span class="btn-icon" data-sound-icon><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg></span>
+        </button>
+        <button type="button" class="icon-btn" id="startFullscreenBtn" title="Толық экран режимі (F)" aria-label="Толық экран режимі">
+          <span class="btn-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+        </button>
+      </div>
+
+      <!-- Вокзал маңдайшасы -->
+      <header class="start-header">
+        <div class="station-sign-wrap">
+          <img src="assets/station_sign.png" alt="Вокзал маңдайшасы" class="station-sign-img" draggable="false">
+          <h1 class="station-sign-title">БІЛІМ ВОКЗАЛЫ</h1>
+        </div>
+        <p class="start-subtitle">Вагондарды жинап, білім пойызын жолға шығар!</p>
+      </header>
+
+      <!-- Орталық сахна: Велоша + сөйлеу бұлты + Локомотив -->
+      <div class="start-stage">
+        <div class="start-hero-row">
+          <div class="velosha-intro-block">
+            <div class="speech-bubble intro-bubble">
+              <p>«Сәлем, жас саяхатшылар! Білім пойызы жолға шығуға дайындалып жатыр. Бірақ оның вагондарын жинауымыз керек. Тапсырмаларды орындап, пойызды құрастырайық!»</p>
+            </div>
+            <img src="assets/velosha.png" alt="Велоша" class="start-velosha-img float-gentle" draggable="false">
+          </div>
+
+          <div class="start-loco-wrap">
+            <div class="steam-emitter start-steam" aria-hidden="true">
+              <span class="steam-puff p1"></span>
+              <span class="steam-puff p2"></span>
+              <span class="steam-puff p3"></span>
+            </div>
+            <img src="assets/locomotive.png" alt="Білім пойызының локомотиві" class="start-loco-img" draggable="false">
+          </div>
+        </div>
+      </div>
+
+      <!-- Төменгі батырмалар -->
+      <div class="start-actions">
+        <button type="button" id="startGameBtn" class="btn-3d btn-primary-gold">
+          <span class="btn-emoji">🚂</span>
+          <span>Ойынды бастау</span>
+        </button>
+        <button type="button" id="startTeacherBtn" class="btn-3d btn-secondary-blue">
+          <span class="btn-emoji">⚙️</span>
+          <span>Мұғалім панелі</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. НЕГІЗГІ ОЙЫН ЭКРАНЫ ==================== -->
+    <section id="gameScreen" class="screen game-screen" aria-label="Негізгі ойын экраны">
+      <!-- Жоғарғы HUD панелі -->
+      <header class="hud-bar">
+        <div class="hud-left">
+          <button type="button" id="hudHomeBtn" class="hud-brand-btn" title="Басты бетке оралу">
+            <span class="hud-brand-icon">🚉</span>
+            <span class="hud-brand-title">Білім вокзалы</span>
+          </button>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-pill hud-progress" id="progressPill">
+            <span class="hud-label">Жиналған вагондар:</span>
+            <strong id="wagonCounter" class="hud-value">0/6</strong>
+          </div>
+
+          <div class="hud-pill hud-stars">
+            <img src="assets/star.png" alt="" class="hud-star-img" draggable="false">
+            <strong id="starCounter" class="hud-value">0</strong>
+          </div>
+
+          <div class="hud-pill hud-timer hidden" id="timerPill">
+            <span class="hud-timer-icon">⏱</span>
+            <strong id="timerDisplay" class="hud-value">03:00</strong>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button type="button" class="icon-btn icon-btn-sm" id="gameTeacherBtn" title="Мұғалім панелі" aria-label="Мұғалім панелі">
+            <span class="btn-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          </button>
+          <button type="button" class="icon-btn icon-btn-sm" id="gameSoundBtn" title="Дыбысты қосу/өшіру" aria-label="Дыбысты қосу немесе өшіру">
+            <span class="btn-icon" data-sound-icon><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg></span>
+          </button>
+          <button type="button" class="icon-btn icon-btn-sm" id="gameFullscreenBtn" title="Толық экран режимі (F)" aria-label="Толық экран режимі">
+            <span class="btn-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Мұғалімге арналған уақыт аяқталды хабарламасы (ойынды тоқтатпайды) -->
+      <div id="timeUpBanner" class="time-up-banner hidden" role="status" aria-live="polite">
+        <span>⏰ Уақыт аяқталды! Оқушылар жауап беруді жалғастыра алады.</span>
+        <button type="button" id="dismissTimeUpBtn" class="banner-close-btn" aria-label="Жабу">✕</button>
+      </div>
+
+      <!-- Қысқа хабарлама тосты -->
+      <div id="gameToast" class="game-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Орталық бөлік: Таңдауға болатын алты вагон -->
+      <main class="selection-zone">
+        <div class="selection-header-pill">
+          <span>Кез келген вагонды таңда да, құпия тапсырманы орында!</span>
+        </div>
+        <div id="wagonGrid" class="wagon-grid" role="list" aria-label="Таңдауға болатын вагондар">
+          <!-- JS арқылы 3–6 вагон генерацияланады -->
+        </div>
+      </main>
+
+      <!-- Төменгі бөлік: Теміржол аймағы (пойыз + тіркелген вагондар) -->
+      <div class="railway-zone" id="railwayZone">
+        <div class="train-assembly" id="trainAssembly">
+          <!-- Тіркелген вагондар осында (солдан оңға қарай локомотивтің артына тіркеледі) -->
+          <div class="coupled-wagons-row" id="coupledWagonsRow"></div>
+          <!-- Локомотив әрқашан оң жақта алда тұрады -->
+          <div class="train-loco-unit" id="trainLocoUnit">
+            <div class="steam-emitter loco-steam" id="locoSteam" aria-hidden="true">
+              <span class="steam-puff p1"></span>
+              <span class="steam-puff p2"></span>
+              <span class="steam-puff p3"></span>
+              <span class="steam-puff p4"></span>
+            </div>
+            <img src="assets/locomotive.png" alt="Локомотив" class="train-loco-img" draggable="false">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ТАПСЫРМА ТЕРЕЗЕСІ (МОДАЛ) ==================== -->
+    <div id="taskModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="taskQuestionText">
+      <div class="task-card" id="taskCard">
+        <div class="task-card-header">
+          <div class="task-badge-group">
+            <span class="task-wagon-num" id="taskWagonNum">1-ВАГОН</span>
+            <span class="task-wagon-topic" id="taskWagonTopic">ДЫБЫСТАР ӘЛЕМІ</span>
+          </div>
+          <div class="task-header-right">
+            <button type="button" id="teacherRevealBtn" class="reveal-hint-btn hidden" title="Дұрыс жауапты көрсету">
+              💡 Жауапты көрсету
+            </button>
+            <button type="button" id="closeTaskBtn" class="modal-close-btn" title="Жабу (Esc)" aria-label="Тапсырма терезесін жабу">✕</button>
+          </div>
+        </div>
+
+        <div class="task-card-body">
+          <!-- Сол жақ: Велоша + кері байланыс -->
+          <div class="task-velosha-col">
+            <div class="velosha-feedback-bubble" id="veloshaFeedbackBubble">
+              <p id="veloshaFeedbackText">Зейін қойып оқы да, дұрыс жауапты таңда!</p>
+            </div>
+            <div class="task-velosha-stage">
+              <img src="assets/velosha.png" alt="Велоша" id="taskVeloshaImg" class="task-velosha-img" draggable="false">
+            </div>
+          </div>
+
+          <!-- Оң жақ: Сұрақ + арнайы сөз/буын карточкасы + жауап батырмалары -->
+          <div class="task-content-col">
+            <h2 class="task-question" id="taskQuestionText">Дыбыстар нешеге бөлінеді?</h2>
+
+            <!-- 5-вагон сияқты арнайы сөз көрсету аймағы -->
+            <div id="taskWordShowcase" class="task-word-showcase hidden">
+              <div id="taskWordMain" class="word-main">Ащы</div>
+              <div id="taskSyllableReveal" class="word-syllable hidden">а-щы</div>
+            </div>
+
+            <!-- Жауап нұсқалары -->
+            <div id="taskOptionsContainer" class="task-options" role="group" aria-label="Жауап нұсқалары">
+              <!-- JS арқылы толтырылады -->
+            </div>
+
+            <!-- Дұрыс жауаптан кейінгі жылдам жалғастыру батырмасы -->
+            <div id="taskContinueRow" class="task-continue-row hidden">
+              <button type="button" id="taskContinueBtn" class="btn-3d btn-primary-green">
+                <span>Вагонды тіркеу 🚂</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 4. ФИНАЛДЫҚ ЖЕҢІС ЭКРАНЫ ==================== -->
+    <div id="victoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+      <div class="victory-card">
+        <div class="victory-visuals">
+          <img src="assets/velosha_happy.png" alt="Қуанышты Велоша" class="victory-velosha" draggable="false">
+          <div class="victory-trophy-wrap">
+            <img src="assets/star.png" alt="" class="victory-sparkle s1" draggable="false">
+            <img src="assets/star.png" alt="" class="victory-sparkle s2" draggable="false">
+            <img src="assets/trophy.png" alt="Алтын кубок" class="victory-trophy" draggable="false">
+            <img src="assets/star.png" alt="" class="victory-sparkle s3" draggable="false">
+          </div>
+        </div>
+
+        <h2 id="victoryTitle" class="victory-title">ЖАРАЙСЫҢДАР!</h2>
+        <p class="victory-headline">Білім пойызы жолға шықты!</p>
+        <div class="victory-stats-pill" id="victoryCountText">6 вагон жиналды!</div>
+        <p class="victory-subtext">«Өткен білімімізді қайталадық. Енді жаңа әріппен танысуға дайынбыз!»</p>
+
+        <div class="victory-actions">
+          <button type="button" id="readyNewLessonBtn" class="btn-3d btn-primary-gold">
+            <span>🚀 Жаңа сабаққа дайынбыз!</span>
+          </button>
+          <button type="button" id="playAgainBtn" class="btn-3d btn-primary-green">
+            <span>🔄 Қайта ойнау</span>
+          </button>
+          <button type="button" id="victoryHomeBtn" class="btn-3d btn-secondary-blue">
+            <span>🏠 Басты бет</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 5. ЖАҢА САБАҚҚА ӨТУ ЭКРАНЫ ==================== -->
+    <div id="nextLessonModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nextLessonTitle">
+      <div class="next-lesson-card">
+        <div class="next-lesson-stars">
+          <img src="assets/star.png" alt="" class="nl-star" draggable="false">
+          <img src="assets/star.png" alt="" class="nl-star nl-star-big" draggable="false">
+          <img src="assets/star.png" alt="" class="nl-star" draggable="false">
+        </div>
+        <img src="assets/velosha_happy.png" alt="Велоша" class="nl-velosha" draggable="false">
+        <h2 id="nextLessonTitle" class="next-lesson-title">Саяхатымыз жалғасады!</h2>
+        <p class="next-lesson-desc">Білім пойызы сиқырлы қалаға қарай жол тартты. Келесі слайдқа өтуге дайынбыз!</p>
+        <div class="next-lesson-actions">
+          <button type="button" id="nlReplayBtn" class="btn-3d btn-primary-green">🔄 Қайта ойнау</button>
+          <button type="button" id="nlHomeBtn" class="btn-3d btn-secondary-blue">🏠 Басты бет</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 6. МҰҒАЛІМ ПАНЕЛІ ==================== -->
+    <div id="teacherModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="teacherPanelTitle">
+      <div class="teacher-panel">
+        <div class="teacher-header">
+          <div class="teacher-title-wrap">
+            <span class="teacher-icon">⚙️</span>
+            <h2 id="teacherPanelTitle">Мұғалім панелі</h2>
+          </div>
+          <button type="button" id="closeTeacherBtn" class="modal-close-btn" aria-label="Мұғалім панелін жабу">✕</button>
+        </div>
+
+        <div class="teacher-tabs" role="tablist">
+          <button type="button" class="teacher-tab active" data-tab="settings" role="tab" aria-selected="true">Баптаулар</button>
+          <button type="button" class="teacher-tab" data-tab="questions" role="tab" aria-selected="false">Тапсырмаларды өңдеу</button>
+          <button type="button" class="teacher-tab" data-tab="results" role="tab" aria-selected="false">Нәтижелер және CSV</button>
+        </div>
+
+        <div class="teacher-body">
+          <!-- TAB 1: БАПТАУЛАР -->
+          <div id="tabSettings" class="teacher-tab-pane active">
+            <div class="setting-grid">
+              <div class="setting-card">
+                <label class="setting-label">Ойын ұзақтығы (таймер)</label>
+                <div class="segmented-control" id="timerModeGroup">
+                  <button type="button" class="seg-btn" data-timer="180">3 минут</button>
+                  <button type="button" class="seg-btn" data-timer="300">5 минут</button>
+                  <button type="button" class="seg-btn" data-timer="0">Таймерсіз</button>
+                </div>
+                <p class="setting-hint">Таймер аяқталғанда ойын тоқтамайды, тек хабарлама көрсетіледі.</p>
+              </div>
+
+              <div class="setting-card">
+                <label class="setting-label">Вагондар саны (3–6)</label>
+                <div class="segmented-control" id="wagonCountGroup">
+                  <button type="button" class="seg-btn" data-count="3">3 вагон</button>
+                  <button type="button" class="seg-btn" data-count="4">4 вагон</button>
+                  <button type="button" class="seg-btn" data-count="5">5 вагон</button>
+                  <button type="button" class="seg-btn" data-count="6">6 вагон</button>
+                </div>
+              </div>
+
+              <div class="setting-card">
+                <label class="setting-label">Сұрақтар режимі</label>
+                <div class="segmented-control" id="questionModeGroup">
+                  <button type="button" class="seg-btn" data-qmode="main">Негізгі (6)</button>
+                  <button type="button" class="seg-btn" data-qmode="extra">Қосымша (6)</button>
+                  <button type="button" class="seg-btn" data-qmode="random">Кездейсоқ</button>
+                </div>
+              </div>
+
+              <div class="setting-card">
+                <label class="setting-label">Интерфейс және көмек</label>
+                <div class="toggle-list">
+                  <label class="toggle-row">
+                    <span>Дыбыстық безендіру</span>
+                    <input type="checkbox" id="toggleSound">
+                  </label>
+                  <label class="toggle-row">
+                    <span>Анимацияларды қосу</span>
+                    <input type="checkbox" id="toggleAnimations">
+                  </label>
+                  <label class="toggle-row">
+                    <span>«Жауапты көрсету» батырмасы</span>
+                    <input type="checkbox" id="toggleRevealHelper">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="teacher-action-row">
+              <button type="button" id="applyRestartBtn" class="btn-3d btn-primary-green btn-sm">🔄 Баптаумен қайта бастау</button>
+              <button type="button" id="resetDefaultsBtn" class="btn-3d btn-secondary-outline btn-sm">↩️ Әдепкі баптаулар</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: ТАПСЫРМАЛАРДЫ ӨҢДЕУ -->
+          <div id="tabQuestions" class="teacher-tab-pane">
+            <div class="editor-top-bar">
+              <label for="questionSelect" class="setting-label">Тапсырманы таңдаңыз:</label>
+              <select id="questionSelect" class="teacher-select"></select>
+            </div>
+
+            <div class="editor-form">
+              <div class="form-field">
+                <label for="editTopic">Вагон тақырыбы:</label>
+                <input type="text" id="editTopic" class="teacher-input" maxlength="60">
+              </div>
+              <div class="form-field">
+                <label for="editQuestion">Сұрақ мәтіні:</label>
+                <textarea id="editQuestion" class="teacher-textarea" rows="2"></textarea>
+              </div>
+              <div class="form-options-grid">
+                <div class="form-field">
+                  <label>1-нұсқа <input type="radio" name="correctOpt" value="0"> Дұрыс</label>
+                  <input type="text" id="editOpt0" class="teacher-input">
+                </div>
+                <div class="form-field">
+                  <label>2-нұсқа <input type="radio" name="correctOpt" value="1"> Дұрыс</label>
+                  <input type="text" id="editOpt1" class="teacher-input">
+                </div>
+                <div class="form-field">
+                  <label>3-нұсқа <input type="radio" name="correctOpt" value="2"> Дұрыс</label>
+                  <input type="text" id="editOpt2" class="teacher-input">
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="editFeedback">Дұрыс жауап кезіндегі түсіндірме:</label>
+                <input type="text" id="editFeedback" class="teacher-input">
+              </div>
+              <div class="editor-btn-row">
+                <button type="button" id="saveQuestionBtn" class="btn-3d btn-primary-green btn-sm">💾 Сақтау</button>
+                <button type="button" id="resetQuestionsBtn" class="btn-3d btn-secondary-outline btn-sm">↩️ Сұрақтарды қалпына келтіру</button>
+                <span id="editorSaveStatus" class="save-status-msg"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: НӘТИЖЕЛЕР ЖӘНЕ CSV -->
+          <div id="tabResults" class="teacher-tab-pane">
+            <div class="results-summary-bar" id="resultsSummaryBar">
+              <span>Жиналған вагондар: <strong id="resCollected">0</strong></span>
+              <span>Қате әрекеттер: <strong id="resWrong">0</strong></span>
+              <span>Жалпы жұлдыздар: <strong id="resStars">0</strong></span>
+            </div>
+
+            <div class="results-table-wrap">
+              <table class="results-table">
+                <thead>
+                  <tr>
+                    <th>Вагон</th>
+                    <th>Тапсырма</th>
+                    <th>Мәртебе</th>
+                    <th>Әрекет</th>
+                    <th>Уақыт</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                  <tr><td colspan="5" class="empty-row">Әзірге нәтижелер жоқ</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="teacher-action-row">
+              <button type="button" id="exportCsvBtn" class="btn-3d btn-primary-gold btn-sm">📥 CSV форматында сақтау</button>
+              <button type="button" id="clearResultsBtn" class="btn-3d btn-danger-soft btn-sm">🗑 Нәтижелерді тазарту</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
